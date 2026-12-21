@@ -341,26 +341,36 @@ def cmd_run(a):
                       "truth": probs[i]["answer"],
                       "turns": {x: {"answer": t.answer, "confidence": t.confidence, "rationale": t.rationale,
                                     "key_uncertainty": t.key_uncertainty} for x, t in turns.items()}})
-    if any(t is None for t in r1):
+    missing = [i for i in range(len(probs)) if r1[i] is None]
+    if missing and not a.drop_missing:
         store.close()
-        sys.exit("some questions still lack round-1 answers; rerun the same command to resume")
-
-    correct1 = [{x: answers_match(t.answer, probs[i]["answer"]) for x, t in r1[i].items()} for i in range(len(probs))]
-    conf1 = [{x: t.confidence for x, t in r1[i].items()} for i in range(len(probs))]
-    path = prestige_path(correct1, ids, a.warmup)
-    cal = calib_path(conf1, correct1, ids, path, a.warmup)
+        sys.exit(f"questions {missing} still lack round-1 answers; rerun the same command to resume, or add "
+                 f"--drop-missing to leave them out of every method (PREREG_v5_amendment_1.md)")
+    if missing:
+        print(f"leaving out questions {missing}: no valid round-1 reply from every agent (--drop-missing)")
+        if not any(r["kind"] == "dropped" for r in old):
+            emit({"kind": "dropped", "pids": missing, "reason": "no valid round-1 reply from every agent"})
+    active = [i for i in range(len(probs)) if r1[i] is not None]   # question order kept; prestige skips dropped ones
+    c1 = [{x: answers_match(t.answer, probs[i]["answer"]) for x, t in r1[i].items()} for i in active]
+    f1 = [{x: t.confidence for x, t in r1[i].items()} for i in active]
+    p_list = prestige_path(c1, ids, a.warmup)
+    c_list = calib_path(f1, c1, ids, p_list, a.warmup)
+    pos = {i: k for k, i in enumerate(active)}
+    path = {i: p_list[k] for i, k in pos.items()}
+    cal = {i: c_list[k] for i, k in pos.items()}
+    conf1 = {i: f1[k] for i, k in pos.items()}
     if not any(r["kind"] == "D" for r in old):
-        for i in range(len(probs)):
+        for i in active:
             emit({"kind": "D", "pid": i, "D": {x: conf1[i][x] - path[i][x] for x in ids}, "p": path[i], "c": conf1[i]})
 
     done = {(r["policy"], r["pid"]) for r in old if r["kind"] == "debate"}
-    contested = [i for i in range(len(probs)) if len(groups({x: t.answer for x, t in r1[i].items()})) > 1]
+    contested = [i for i in active if len(groups({x: t.answer for x, t in r1[i].items()})) > 1]
     def debate(i, pol):
         q = _qid(probs[i])
         seats = agents[:]; random.Random(f"seat:{q}").shuffle(seats)
         perm = agents[:]; random.Random(f"order:{q}").shuffle(perm)
         k = len(groups({x: t.answer for x, t in r1[i].items()}))
-        args = (pol, a.rounds, r1[i], path[i], cal[i], k, i < a.warmup, a.show_reliability)
+        args = (pol, a.rounds, r1[i], path[i], cal[i], k, pos[i] < a.warmup, a.show_reliability)
         try:
             with ThreadPoolExecutor(max_workers=2) as ex:
                 if pol == "self_consistency":       # two independent sets of samples (no seating involved)
@@ -385,7 +395,7 @@ def cmd_run(a):
                     continue
                 done.add((pol, i))
                 emit({"kind": "debate", "policy": pol, "pid": i, "qid": _qid(probs[i]), "truth": probs[i]["answer"],
-                      "k": k, "warm": i < a.warmup, "prestige": path[i], "calib": cal[i],
+                      "k": k, "warm": pos[i] < a.warmup, "prestige": path[i], "calib": cal[i],
                       "canon": {**res, "seats": seats}, "order": {**res2, "perm": perm}})
     store.close()
     left = [(i, p) for p in pols for i in contested if (p, i) not in done]
@@ -599,6 +609,9 @@ def main():
                     help="show agents each other's prestige: only in prestige/calib (policy), in every policy, or never")
     ap.add_argument("--store", default="runs/v5_run.jsonl")
     ap.add_argument("--fresh-against", default=None)
+    ap.add_argument("--drop-missing", action="store_true",
+                    help="leave out questions on which some agent never gave a valid round-1 reply after all retries, "
+                         "for every method (PREREG_v5_amendment_1.md); default: stop and ask for a rerun")
     a = ap.parse_args()
     if a.cmd == "report":
         report(a.store_arg or a.store, a.fresh_against)

@@ -61,9 +61,12 @@ case "$CMD" in
       for job in $(jobs_for "$t"); do
         p=${job%%:*}; b=${job##*:}
         prev=$(sbatch --parsable --job-name="v5-$p-$b" --export=ALL,STAGE=$p,BENCH=$b scripts/slurm/panel_h100_v5.sbatch)
-        for _ in $(seq 2 "$RESUBMITS"); do
+        for j in $(seq 2 "$RESUBMITS"); do
+          # PREREG_v5_amendment_1.md: questions still missing a round-1 reply are left out only after round 1 has
+          # been tried in at least three jobs, so --drop-missing is switched on from the fourth job of the chain
+          drop=""; (( j >= 4 )) && drop=",DROP_MISSING=1"
           prev=$(sbatch --parsable --dependency=afterany:$prev --job-name="v5-$p-$b" \
-                 --export=ALL,STAGE=$p,BENCH=$b,SKIP_PILOT=1 scripts/slurm/panel_h100_v5.sbatch)
+                 --export=ALL,STAGE=$p,BENCH=$b,SKIP_PILOT=1$drop scripts/slurm/panel_h100_v5.sbatch)
         done
         echo "queued $p on $b ($RESUBMITS chained jobs)"
       done

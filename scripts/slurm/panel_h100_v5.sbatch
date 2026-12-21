@@ -12,6 +12,8 @@
 #   sbatch --job-name=v5-x --export=ALL,STAGE=lead_mixed_bluffer,BENCH=mmlu_pro scripts/slurm/panel_h100_v5.sbatch
 # STAGE (panel): lead_mixed_bluffer, clones, lead_copies, mixed, lead_mixed, peers_bluffer
 # BENCH: math45, mmlu_pro, bbh, musr, truthfulqa (build the last four first: python3 scripts/make_benchmarks.py)
+# DROP_MISSING=1: leave out questions with no valid round-1 reply from every agent (PREREG_v5_amendment_1.md);
+#   use only after round 1 has been attempted in at least three separate jobs and before any debate has run.
 # Round-1 pilot (n=100) runs first into its own store. Resumable: resubmit to continue.
 # New weights go to a per-job directory under scratch that is removed when the job ends.
 set -eo pipefail
@@ -86,6 +88,8 @@ with ThreadPoolExecutor(3) as ex:
     for r in ex.map(get, sys.argv[1:]): print(*r, flush=True)
 PY
 export HF_HUB_OFFLINE=1 PYTORCH_ALLOC_CONF=expandable_segments:True; date
+# vLLM 0.33.0's FlashInfer sampler fails to compile on this node; use vLLM's own sampler (same sampling settings).
+export VLLM_USE_FLASHINFER_SAMPLER=${VLLM_USE_FLASHINFER_SAMPLER:-0}
 serve() {   # model port kv_bytes
   local extra=()
   case "$1" in
@@ -107,7 +111,7 @@ nvidia-smi --query-gpu=memory.used,memory.total --format=csv
 run() {   # n policies store
   timeout "${4:-40m}" python prestige_mad_v5.py --panel-file "$PANEL" --problems "$PROB" "${LEVEL[@]}" \
     --n "$1" --warmup 50 --rounds 3 --workers 24 --stagger 0 --max-retries 8 --max-tokens 1500 \
-    --policies "$2" --log "$PROJ/logs/calls_${NAME}.jsonl" --store "$3" &
+    --policies "$2" --log "$PROJ/logs/calls_${NAME}.jsonl" --store "$3" ${DROP_MISSING:+--drop-missing} &
   wait $!
 }
 [[ -n "$SKIP_PILOT" || -s runs/${NAME}_n100_pilot_D.png ]] || run 100 none "runs/${NAME}_n100_pilot.jsonl" 12m || echo "pilot incomplete; going on"
