@@ -1,0 +1,15 @@
+bbh {'config': 1, 'r0': 400, 'D': 400, 'debate': 1932} r0 400 all6 True contested 322 debates 1932 policies {'all_speak': 322, 'round_robin': 322, 'prestige': 322, 'confidence': 322, 'calib': 322, 'self_consistency': 322} dup False same_pids True both_seatings True missing []
+  COMPLETE
+musr {'config': 1, 'r0': 400, 'D': 400, 'debate': 2046} r0 400 all6 True contested 341 debates 2046 policies {'all_speak': 341, 'round_robin': 341, 'prestige': 341, 'confidence': 341, 'calib': 341, 'self_consistency': 341} dup False same_pids True both_seatings True missing []
+  COMPLETE
+truthfulqa {'config': 1, 'r0': 400, 'D': 400, 'debate': 1944} r0 400 all6 True contested 324 debates 1944 policies {'all_speak': 324, 'round_robin': 324, 'prestige': 324, 'confidence': 324, 'calib': 324, 'self_consistency': 324} dup False same_pids True both_seatings True missing []
+  COMPLETE
+math45 {'config': 1, 'r0': 397} r0 397 all6 True contested 381 debates 0 policies {} dup False same_pids True both_seatings True missing [129, 195, 302]
+mmlu_pro {'config': 1, 'r0': 399} r0 399 all6 True contested 335 debates 0 policies {} dup False same_pids True both_seatings True missing [311]
+CHECK OK
+
+INTERIM (3 of 5 benchmarks; not the pre-registered pooled test). calib minus confidence, post-warm-up contested:
+  bbh         n=281 +4.4 [+1.1,+8.0]
+  musr        n=302 +5.1 [+0.5,+9.8]
+  truthfulqa  n=283 +6.5 [+2.1,+10.6]
+  mean of the 3   +5.4 [+3.0,+7.7]

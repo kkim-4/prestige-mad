@@ -1,0 +1,63 @@
+runs/v5_lead_mixed_bluffer_musr_n400.jsonl: 400 questions, 6 agents, warm-up 50
+round-1 accuracy (= final prestige): qwen3_4b 0.545, ministral3_8b 0.542, nemotron_8b 0.502, gemma3_4b 0.490, phi4_mini 0.435, bluffer 0.507
+mean stated confidence:            qwen3_4b 0.873, ministral3_8b 0.865, nemotron_8b 0.825, gemma3_4b 0.900, phi4_mini 0.799, bluffer 0.972
+
+341 contested questions, 302 after the warm-up with every policy debated (the tests below use these)
+  policy           all  contested  post-warm-up   flips
+  all_speak      54.2%      51.0%         49.5%   18.8%
+  round_robin    52.2%      48.7%         48.3%   32.3%
+  prestige       55.8%      52.8%         52.0%   19.6%
+  confidence     52.9%      49.4%         48.2%   21.1%
+  calib          56.8%      54.0%         53.3%   19.6%
+  self_consistency   54.0%      50.7%         50.3%   12.9%
+  top agent alone (round 1, top prestige at the time)  49.0%
+  majority vote, no debate                             50.0%
+
+Tests (post-warm-up contested questions, both seatings averaged, paired bootstrap 95% CI):
+  -- prestige x confidence (calib) against every baseline --
+  calib vs round_robin                +5.0% [-0.2%, +9.9%]
+  calib vs all_speak                  +3.8% [-0.8%, +8.3%]
+  calib vs majority                   +3.3% [-1.7%, +8.3%]
+  calib vs top_agent                  +4.3% [-1.5%, +10.1%]
+  calib vs self_consistency           +3.0% [-2.2%, +8.4%]
+  -- the single signals against the same baselines --
+  prestige vs round_robin             +3.6% [-1.7%, +8.9%]
+  prestige vs all_speak               +2.5% [-2.3%, +7.5%]
+  prestige vs majority                +2.0% [-3.1%, +7.1%]
+  prestige vs top_agent               +3.0% [-2.3%, +8.1%]
+  prestige vs self_consistency        +1.7% [-3.3%, +6.8%]
+  confidence vs round_robin           -0.2% [-5.0%, +4.5%]
+  confidence vs all_speak             -1.3% [-5.1%, +2.5%]
+  confidence vs majority              -1.8% [-6.5%, +2.8%]
+  confidence vs top_agent             -0.8% [-7.0%, +5.3%]
+  confidence vs self_consistency      -2.2% [-7.6%, +3.5%]
+  -- the three signals against each other --
+  prestige vs confidence              +3.8% [-1.3%, +8.9%]
+  calib vs prestige                   +1.3% [-3.1%, +5.6%]
+  calib vs confidence                 +5.1% [+0.5%, +9.8%]
+  round_robin vs all_speak            -1.2% [-5.8%, +3.5%]
+
+Who speaks x how votes count (post-warm-up contested accuracy; re-scored from the transcripts):
+  debate format     majority    prestige  confidence       calib  follow_top
+  all_speak            49.5%       50.7%       49.7%       50.2%       52.8%
+  round_robin          48.3%       47.8%       48.3%       48.2%       47.7%
+  prestige             49.2%       52.0%       49.2%       51.0%       53.0%
+  confidence           48.2%       51.0%       48.2%       50.7%       51.5%
+  calib                51.5%       53.1%       52.0%       53.3%       52.8%
+  structure effect (format minus all_speak, same vote rule), 95% CI:
+    round_robin  majority -1.2% [-5.8%,+3.5%]; prestige -2.8% [-7.3%,+1.8%]; confidence -1.3% [-5.8%,+3.3%]; calib -2.0% [-6.6%,+2.6%]; follow_top -5.1% [-9.6%,-0.7%]
+    prestige     majority -0.3% [-4.8%,+4.1%]; prestige +1.3% [-3.3%,+6.1%]; confidence -0.5% [-5.0%,+4.0%]; calib +0.8% [-4.0%,+5.6%]; follow_top +0.2% [-4.3%,+4.6%]
+    confidence   majority -1.3% [-5.3%,+2.6%]; prestige +0.3% [-4.0%,+4.6%]; confidence -1.5% [-5.3%,+2.3%]; calib +0.5% [-3.8%,+4.8%]; follow_top -1.3% [-5.6%,+3.0%]
+    calib        majority +2.0% [-3.0%,+6.8%]; prestige +2.5% [-2.2%,+7.1%]; confidence +2.3% [-2.3%,+6.8%]; calib +3.1% [-1.3%,+7.6%]; follow_top +0.0% [-4.5%,+4.5%]
+
+Who is trusted: share of contested debates in which each agent argued last in the first debate round
+  prestige     qwen3_4b 28%, ministral3_8b 59%, nemotron_8b 2%, gemma3_4b 2%, phi4_mini 0%, bluffer 9%
+  confidence   qwen3_4b 4%, ministral3_8b 5%, nemotron_8b 5%, gemma3_4b 2%, phi4_mini 1%, bluffer 84%
+  calib        qwen3_4b 27%, ministral3_8b 40%, nemotron_8b 10%, gemma3_4b 9%, phi4_mini 1%, bluffer 13%
+
+Position effect (debates with exactly two answers after round 1, first seating, first debate round):
+  prestige     to first when wrong 92/623 (15%); to first when right 69/309 (22%); to last when wrong 109/245 (44%); to last when right 139/263 (53%)
+  confidence   to first when wrong 66/616 (11%); to first when right 56/324 (17%); to last when wrong 143/252 (57%); to last when right 161/248 (65%)
+  calib        to first when wrong 73/639 (11%); to first when right 46/297 (15%); to last when wrong 123/229 (54%); to last when right 158/275 (57%)
+
+wrote runs/v5_lead_mixed_bluffer_musr_n400_D.png
